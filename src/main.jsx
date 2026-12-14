@@ -9,7 +9,8 @@ const starterItems = [
   { id: 3, name: "Item C", quantity: 8, min: 20, max: 500, fixed: false, fixedPrice: "" },
 ];
 
-const MINIMUM_SURPLUS = 5000;
+const MINIMUM_INCREASE_RATE = 0.05;
+const minimumTotalForTarget = target => target * (1 + MINIMUM_INCREASE_RATE);
 const roundUpToFive = price => Math.ceil(price / 5) * 5;
 const roundDownToFive = price => Math.floor(price / 5) * 5;
 
@@ -29,11 +30,11 @@ function validItem(item) {
 }
 
 // Randomized bounded allocation. Prices are integer rupees. For whole-number
-// quantities it searches for the smallest reachable total at least ₹5,000 above
-// the target. Decimal quantities use randomized trials and report the closest
+// quantities it searches for the smallest reachable total at least 5% above the
+// target. Decimal quantities use randomized trials and report the closest
 // valid result at or above that threshold.
 function distribute(items, target) {
-  const minimumTotal = target + MINIMUM_SURPLUS;
+  const minimumTotal = minimumTotalForTarget(target);
   const fixedTotal = items.reduce((s, x) =>
     s + (x.fixed ? Number(x.quantity) * Number(x.fixedPrice) : 0), 0);
   const adjustable = items.filter(x => !x.fixed);
@@ -52,7 +53,7 @@ function distribute(items, target) {
 
   const wholeQuantities = items.every(x => Number.isInteger(Number(x.quantity)));
   const scale = 100;
-  const targetCents = Math.round(minimumTotal * scale);
+  const targetCents = Math.ceil(minimumTotal * scale);
   const q = items.map(x => Math.round(Number(x.quantity) * scale));
   const fixedCents = items.reduce((s, x, i) =>
     s + (x.fixed ? q[i] * Number(x.fixedPrice) : 0), 0);
@@ -193,7 +194,7 @@ function App() {
   }
   function exportCsv() {
     if (!results) return;
-    if (results.total + 0.000001 < Number(target) + MINIMUM_SURPLUS) return;
+    if (results.total + 0.000001 < minimumTotalForTarget(Number(target))) return;
     const rows = [["Item", "Quantity / Length", "Minimum price", "Maximum price", "Fixed price", "Final unit price", "Line total"]];
     items.forEach((x, i) => rows.push([x.name, x.quantity, x.min, x.max, x.fixed ? x.fixedPrice : "", results.prices[i], Number(x.quantity) * results.prices[i]]));
     rows.push(["", "", "", "", "", "Grand total", results.total]);
@@ -226,14 +227,14 @@ function App() {
           <div className="object-glass"><span className="object-monogram">₹</span><span className="object-name">PRICE<br/>PILOT</span><span className="object-rule"></span><span className="object-caption">SMART DISTRIBUTION</span></div>
         </div>
         <div className="hero-stamp stamp-top"><span>05</span><small>PRICE<br/>INCREMENT</small></div>
-        <div className="hero-stamp stamp-bottom"><span>5K+</span><small>MINIMUM<br/>BUFFER</small></div>
+        <div className="hero-stamp stamp-bottom"><span>5%</span><small>MINIMUM<br/>INCREASE</small></div>
       </div>
     </section>
 
     <section className="summary-grid">
       <div className="summary-card"><span>MINIMUM POSSIBLE</span><strong>{money(totals.min)}</strong><small>Based on your current limits</small></div>
       <div className="summary-card"><span>MAXIMUM POSSIBLE</span><strong>{money(totals.max)}</strong><small>Based on your current limits</small></div>
-      <div className="summary-card target-card"><span>TARGET AMOUNT</span><div className="target-input"><span>₹</span><input value={target} onChange={e => {setTarget(e.target.value);setResults(null);setPriceDrafts([]);}} type="number" min="0" placeholder="Enter target"/></div><small>Final amount must be at least ₹5,000 above</small></div>
+      <div className="summary-card target-card"><span>TARGET AMOUNT</span><div className="target-input"><span>₹</span><input value={target} onChange={e => {setTarget(e.target.value);setResults(null);setPriceDrafts([]);}} type="number" min="0" placeholder="Enter target"/></div><small>Final amount must be at least 5% above</small></div>
     </section>
 
     <section className="panel" id="configuration">
@@ -257,14 +258,14 @@ function App() {
     </section>
 
     {results && <section className="panel result-panel" id="results">
-      <div className="panel-heading"><div><div className="eyebrow">02 / DISTRIBUTION RESULT</div><h2>Your adjusted prices</h2></div><button className="secondary-btn" onClick={exportCsv} disabled={results.total + 0.000001 < Number(target) + MINIMUM_SURPLUS}><Download size={16}/> Export CSV</button></div>
+      <div className="panel-heading"><div><div className="eyebrow">02 / DISTRIBUTION RESULT</div><h2>Your adjusted prices</h2></div><button className="secondary-btn" onClick={exportCsv} disabled={results.total + 0.000001 < minimumTotalForTarget(Number(target))}><Download size={16}/> Export CSV</button></div>
       <div className="result-table-wrap"><table className="result-table">
         <thead><tr><th>ITEM</th><th>QUANTITY</th><th>FINAL UNIT PRICE</th><th>LINE TOTAL</th><th>STATUS</th></tr></thead>
         <tbody>{items.map((x, i) => <tr key={x.id}><td><strong>{x.name}</strong></td><td>{x.quantity}</td><td className="price">{x.fixed ? money(results.prices[i]) : <input className="cell-input result-price-input" type="number" min={roundUpToFive(Number(x.min))} max={roundDownToFive(Number(x.max))} step="5" value={priceDrafts[i] ?? results.prices[i]} onChange={e => updateResultPrice(i, e.target.value)} onBlur={() => setPriceDrafts(prev => prev.map((price, draftIndex) => draftIndex === i ? String(results.prices[i]) : price))} aria-label={`Final unit price for ${x.name}`}/>}</td><td>{money(Number(x.quantity) * results.prices[i])}</td><td>{x.fixed ? <span className="status fixed-status"><Lock size={12}/> Fixed</span> : <span className="status auto-status">Editable</span>}</td></tr>)}</tbody>
       </table></div>
-      {results.total + 0.000001 < Number(target) + MINIMUM_SURPLUS && <div className="alert">Adjusted prices put the final amount below the required minimum of {money(Number(target) + MINIMUM_SURPLUS)}. Increase one or more prices to enable export.</div>}
+      {results.total + 0.000001 < minimumTotalForTarget(Number(target)) && <div className="alert">Adjusted prices put the final amount below the required 5% increase ({money(minimumTotalForTarget(Number(target)))}). Increase one or more prices to enable export.</div>}
       <div className="grand-total"><div><span>FINAL CALCULATED AMOUNT</span><strong>{money(results.total)}</strong><small>{money(results.total - Number(target))} above target</small></div><div className="total-icon"><Calculator size={23}/></div></div>
-      <div className="result-actions"><button className="secondary-btn" onClick={() => {setResults(null);setPriceDrafts([]);}}><RotateCcw size={15}/> Adjust inputs</button><span>Auto prices are editable in multiples of ₹5; fixed prices stay unchanged.</span></div>
+      <div className="result-actions"><button className="secondary-btn" onClick={() => {setResults(null);setPriceDrafts([]);}}><RotateCcw size={15}/> Adjust inputs</button><span>Auto prices are editable in multiples of ₹5; final amount stays at least 5% above target.</span></div>
     </section>}
 
     <footer><span className="copyright">© {new Date().getFullYear()} PRICORA. All rights reserved.</span><span className="footer-tagline">EVERY PRICE. PERFECTLY DISTRIBUTED.</span><span className="footer-credit">Built by <strong>Rajesh Kannan</strong></span><span className="footer-note">Pricing estimates are for planning purposes.</span></footer>

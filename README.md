@@ -24,7 +24,7 @@ npm run dev
 - Lock an optional fixed price.
 - Randomly distribute adjustable prices.
 - Keep every final unit price, including fixed prices, divisible by 5.
-- Choose a final total at least 5,000 above the target.
+- Choose a final total at least 5% above the target.
 - Export results to CSV.
 
 ## Price distribution notes
@@ -32,6 +32,6 @@ npm run dev
 - Fixed prices never change.
 - Every final unit price is a multiple of 5.
 - Prices remain within the item's minimum and maximum.
-- The final total is always at least 5,000 above the target.
+- The final total is always at least 5% above the target (target × 1.05).
 - Whole-number quantities use a bounded search to find the smallest reachable total at or above the required minimum, then randomly choose among valid price combinations.
 - Decimal quantities use randomized trials; the result is the best valid result found during those trials, so an exact mathematical optimum is not guaranteed. If the required minimum exceeds the maximum possible total, the app reports an error.
