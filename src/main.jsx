@@ -195,9 +195,9 @@ function App() {
   function exportCsv() {
     if (!results) return;
     if (results.total + 0.000001 < minimumTotalForTarget(Number(target))) return;
-    const rows = [["Item", "Quantity / Length", "Minimum price", "Maximum price", "Fixed price", "Final unit price", "Line total"]];
-    items.forEach((x, i) => rows.push([x.name, x.quantity, x.min, x.max, x.fixed ? x.fixedPrice : "", results.prices[i], Number(x.quantity) * results.prices[i]]));
-    rows.push(["", "", "", "", "", "Grand total", results.total]);
+    const rows = [["Item", "Quantity / Length", "Final unit price", "Line total"]];
+    items.forEach((x, i) => rows.push([x.name, x.quantity, results.prices[i], Number(x.quantity) * results.prices[i]]));
+    rows.push(["", "", "Grand total", results.total]);
     const csv = rows.map(row => row.map(v => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
